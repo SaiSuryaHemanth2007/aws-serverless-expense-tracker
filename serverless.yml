@@ -1,0 +1,62 @@
+service: aws-serverless-expense-tracker
+
+
+provider:
+  name: aws
+  runtime: nodejs18.x
+  region: ap-south-1
+  stage: dev
+
+  environment:
+    EXPENSES_TABLE: ExpensesTable
+
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - dynamodb:PutItem
+            - dynamodb:Query
+            - dynamodb:DeleteItem
+          Resource:
+            - arn:aws:dynamodb:ap-south-1:*:table/ExpensesTable
+
+functions:
+  createExpense:
+    handler: src/handlers/expense.createExpense
+    events:
+      - httpApi:
+          path: /expenses
+          method: post
+
+  getExpenses:
+    handler: src/handlers/expense.getExpenses
+    events:
+      - httpApi:
+          path: /expenses
+          method: get
+
+  deleteExpense:
+    handler: src/handlers/expense.deleteExpense
+    events:
+      - httpApi:
+          path: /expenses/{id}
+          method: delete
+
+resources:
+  Resources:
+    ExpensesTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ExpensesTable
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: userId
+            AttributeType: S
+          - AttributeName: expenseId
+            AttributeType: S
+        KeySchema:
+          - AttributeName: userId
+            KeyType: HASH
+          - AttributeName: expenseId
+            KeyType: RANGE
